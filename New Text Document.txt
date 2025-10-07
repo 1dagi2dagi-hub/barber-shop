@@ -1,0 +1,8 @@
+I would like to develop a responsive web application for a barber shop. I need a detailed requirements specifications that includes:
+- the Ethiopian market and language support (amharic, oromiffa, tigrigna, etc.)
+- booking system
+- customer tracking and royalty programs with discounts for repeated customers
+- marketing through social media including facebook, ticktok and youtube
+- dashboard to track monthly cost and revenue as well as trend charts
+- anything more from world wide experience
+- use a modern user interface preferably using React
