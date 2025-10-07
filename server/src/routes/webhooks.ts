@@ -35,22 +35,51 @@ router.post('/telebir', express.raw({ type: 'application/json' }), async (req, r
   // handle event types
   try {
     if (event.type === 'payment.succeeded') {
-      const payment = event.data?.object
-      const tenantId = payment?.metadata?.tenantId
-      const amount = payment?.amount
+      const paymentObj = event.data?.object
+      const telebirPaymentId = paymentObj?.id
+      const metadata = paymentObj?.metadata || {}
+      const tenantId = metadata?.tenantId
+      const paymentId = metadata?.paymentId
 
-      // create payment record and update subscription/tenant
-      await prisma.payment.create({ data: {
-        tenantId: tenantId || '',
-        amountCents: amount || 0,
-        currency: payment?.currency || 'ETB',
-        status: 'succeeded',
-        telebirPaymentId: payment?.id,
-        metadata: payment
-      }})
+      // find matching payment by telebirPaymentId or local payment id
+      let localPayment = null
+      if (telebirPaymentId) {
+        localPayment = await prisma.payment.findFirst({ where: { telebirPaymentId } })
+      }
+      if (!localPayment && paymentId) {
+        localPayment = await prisma.payment.findUnique({ where: { id: paymentId } })
+      }
 
+      if (!localPayment) {
+        // create a record if none exists
+        await prisma.payment.create({ data: {
+          tenantId: tenantId || '',
+          amountCents: paymentObj?.amount || 0,
+          currency: paymentObj?.currency || 'ETB',
+          status: 'succeeded',
+          telebirPaymentId,
+          metadata: paymentObj
+        } })
+      } else {
+        await prisma.payment.update({ where: { id: localPayment.id }, data: { status: 'succeeded', telebirPaymentId: telebirPaymentId || localPayment.telebirPaymentId, metadata: paymentObj } })
+      }
+
+      // Activate tenant and create subscription if needed
       if (tenantId) {
         await prisma.tenant.update({ where: { id: tenantId }, data: { status: 'active' } })
+
+        // create subscription for tenant if none active
+        const existing = await prisma.subscription.findFirst({ where: { tenantId, status: 'active' } })
+        if (!existing) {
+          const planId = metadata?.planId
+          await prisma.subscription.create({ data: {
+            tenantId,
+            planId: planId || undefined,
+            status: 'active',
+            currentPeriodStart: new Date(),
+            currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30) // 30 days
+          } })
+        }
       }
     }
   } catch (err) {
