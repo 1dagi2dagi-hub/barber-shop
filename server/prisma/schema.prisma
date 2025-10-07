@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id            String   @id @default(uuid())
+  name          String
+  slug          String   @unique
+  planId        String?  @db.Uuid
+  trialStartsAt DateTime?
+  trialEndsAt   DateTime?
+  status        String   @default("trialing")
+  users         User[]
+  subscriptions Subscription[]
+  payments      Payment[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model User {
+  id           String  @id @default(uuid())
+  tenant       Tenant  @relation(fields: [tenantId], references: [id])
+  tenantId     String
+  email        String
+  passwordHash String
+  role         String  @default("admin")
+  createdAt    DateTime @default(now())
+
+  @@unique([tenantId, email])
+}
+
+model Plan {
+  id             String @id @default(uuid())
+  name           String
+  priceCents     Int?
+  billingInterval String?
+  currency       String @default("ETB")
+  createdAt      DateTime @default(now())
+  subscriptions  Subscription[]
+}
+
+model Subscription {
+  id                    String   @id @default(uuid())
+  tenant                Tenant   @relation(fields: [tenantId], references: [id])
+  tenantId              String
+  plan                  Plan?    @relation(fields: [planId], references: [id])
+  planId                String?
+  status                String
+  currentPeriodStart    DateTime?
+  currentPeriodEnd      DateTime?
+  telebirSubscriptionId String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  payments              Payment[]
+}
+
+model Payment {
+  id               String   @id @default(uuid())
+  tenant           Tenant   @relation(fields: [tenantId], references: [id])
+  tenantId         String
+  subscription     Subscription? @relation(fields: [subscriptionId], references: [id])
+  subscriptionId   String?
+  amountCents      Int?
+  currency         String?
+  status           String?
+  telebirPaymentId String?
+  metadata         Json?
+  createdAt        DateTime @default(now())
+  processedAt      DateTime?
+}
+
+model WebhookEvent {
+  id             String @id @default(uuid())
+  telebirEventId String @unique
+  eventType      String
+  payload        Json
+  receivedAt     DateTime @default(now())
+  processed      Boolean @default(false)
+}
