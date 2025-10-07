@@ -1,3 +1,25 @@
+const API = (path) => `/api/v1/manage${path}`
+
+async function getPlans() {
+  const res = await fetch(API('/plans'))
+  return res.json()
+}
+
+async function checkout(planId, returnUrl, tenantId) {
+  const res = await fetch('/api/v1/subscriptions/checkout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ planId, returnUrl, tenantId })
+  })
+  return res.json()
+}
+
+async function getBilling(tenantId) {
+  const res = await fetch(API(`/billing?tenantId=${encodeURIComponent(tenantId)}`))
+  return res.json()
+}
+
+export default { getPlans, checkout, getBilling }
 /**
  * Payment Service for Ethiopian payment methods
  * Handles TeleBirr and other local payment integrations

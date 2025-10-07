@@ -10,6 +10,7 @@ import BookingPage from './pages/BookingPage';
 import DashboardPage from './pages/DashboardPage';
 import LoyaltyPage from './pages/LoyaltyPage';
 import LoginPage from './pages/LoginPage';
+import SubscriptionPage from './pages/SubscriptionPage';
 
 const App = () => {
   const location = useLocation();
@@ -82,6 +83,7 @@ const App = () => {
           <Route path="/booking" element={<BookingPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/loyalty" element={<LoyaltyPage />} />
+          <Route path="/subscriptions" element={<SubscriptionPage />} />
           <Route path="/login" element={<LoginPage />} />
         </Routes>
       </AnimatePresence>
