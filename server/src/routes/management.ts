@@ -1,3 +1,29 @@
+// Upgrade or change subscription plan
+router.post('/upgrade', async (req, res) => {
+  const { tenantId, planId } = req.body
+  if (!tenantId || !planId) return res.status(400).json({ error: 'tenantId and planId required' })
+  // End current active subscription if any
+  await prisma.subscription.updateMany({ where: { tenantId, status: 'active' }, data: { status: 'cancelled', currentPeriodEnd: new Date() } })
+  // Start new subscription
+  const sub = await prisma.subscription.create({
+    data: {
+      tenantId,
+      planId,
+      status: 'active',
+      currentPeriodStart: new Date(),
+      currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30)
+    }
+  })
+  res.json(sub)
+})
+
+// Cancel subscription
+router.post('/cancel', async (req, res) => {
+  const { tenantId } = req.body
+  if (!tenantId) return res.status(400).json({ error: 'tenantId required' })
+  const result = await prisma.subscription.updateMany({ where: { tenantId, status: 'active' }, data: { status: 'cancelled', currentPeriodEnd: new Date() } })
+  res.json({ cancelled: result.count })
+})
 import express from 'express'
 import prisma from '../db'
 

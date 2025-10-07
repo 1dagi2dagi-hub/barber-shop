@@ -1,3 +1,20 @@
+async function upgradeSubscription(tenantId, planId) {
+  const res = await fetch('/api/v1/manage/upgrade', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tenantId, planId })
+  })
+  return res.json()
+}
+
+async function cancelSubscription(tenantId) {
+  const res = await fetch('/api/v1/manage/cancel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tenantId })
+  })
+  return res.json()
+}
 const API = (path) => `/api/v1/manage${path}`
 
 async function getPlans() {
@@ -19,7 +36,7 @@ async function getBilling(tenantId) {
   return res.json()
 }
 
-export default { getPlans, checkout, getBilling }
+export default { getPlans, checkout, getBilling, upgradeSubscription, cancelSubscription }
 /**
  * Payment Service for Ethiopian payment methods
  * Handles TeleBirr and other local payment integrations
